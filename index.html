@@ -2492,7 +2492,7 @@ html:not(#_):not(#_) #jdam::after{content:"";position:absolute;inset:2px;z-index
   var PSR=['LEGI','PAHING','PON','WAGE','KLIWON'];
   function pasaran(y,m,d){var n=Math.round(Date.UTC(y,m,d)/86400000);return PSR[(((n+3)%5)+5)%5]}
 
-  /* ---- ALARM: notifikasi + suara. Subuh & Maghrib = adzan penuh; waktu lain = takbir. Ubah di MODE bila perlu. ---- */
+  /* ---- ALARM: notifikasi + suara. Subuh & Maghrib = adzan penuh; Imsak (Subuh - 10 menit) & waktu lain = takbir. Ubah di MODE bila perlu. ---- */
   var MODE={SUBUH:'adzan',MAGHRIB:'adzan'}, KA='qk.adzan', KLAST='qk.adzan.last';
   var SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   var AUD={ adzan:['audio/adzan.mp3','https://www.islamcan.com/audio/adhan/azan1.mp3'],
@@ -2531,7 +2531,7 @@ html:not(#_):not(#_) #jdam::after{content:"";position:absolute;inset:2px;z-index
   function notif(e,m){
     if(!('Notification' in window)||Notification.permission!=='granted')return;
     var nm=e.n.charAt(0)+e.n.slice(1).toLowerCase();
-    var ttl='Waktu '+nm+' telah masuk', o={body:'Untuk wilayah '+(L.nama||'Anda')+', pukul '+hm(e.t)+'. '+(m==='adzan'?'Adzan berkumandang.':'Allahu Akbar, saatnya sholat.'),tag:'sholat-'+e.n,icon:'logo/logo-nu.jpg',badge:'logo/logo-nu.jpg',vibrate:[300,150,300],renotify:true,requireInteraction:true};
+    var ttl='Waktu '+nm+' telah masuk', o={body:'Untuk wilayah '+(L.nama||'Anda')+', pukul '+hm(e.t)+'. '+(m==='adzan'?'Adzan berkumandang.':(e.n==='IMSAK'?'Allahu Akbar. Subuh 10 menit lagi.':'Allahu Akbar, saatnya sholat.')),tag:'sholat-'+e.n,icon:'logo/logo-nu.jpg',badge:'logo/logo-nu.jpg',vibrate:[300,150,300],renotify:true,requireInteraction:true};
     function biasa(){try{new Notification(ttl,o)}catch(x){}}
     if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification(ttl,o);else biasa()},biasa);
     else biasa();
@@ -2580,6 +2580,7 @@ html:not(#_):not(#_) #jdam::after{content:"";position:absolute;inset:2px;z-index
       q.innerHTML='<div class="az1 bl">MASUK WAKTU</div><div class="az2"></div><div class="az3">SILAHKAN MENUNAIKAN</div><div class="az3">SHOLAT BERJAMA\u2019AH</div>';
       var d=q.children; d[0].style.setProperty('--c','#19e8ff'); d[1].style.setProperty('--c','#ffe600'); d[2].style.setProperty('--c','#2dff6e'); d[3].style.setProperty('--c','#2dff6e');
       d[1].textContent=nm;
+      if(nm==='IMSAK'){d[2].textContent='BERSIAP MENUNAIKAN'; d[3].textContent='SHOLAT SHUBUH'}
     }
     bx.classList.add('qm'); bx.classList.remove('xo');
   }
@@ -3255,6 +3256,8 @@ html:not(#_):not(#_) #jdam::after{content:"";position:absolute;inset:2px;z-index
       var now=Date.now(), ev=daftar(now,L), nxt=null, i;
       for(i=0;i<ev.length;i++) if(ev[i].t>now){nxt=ev[i];break}
       for(i=0;i<ev.length;i++){ var e=ev[i]; if(e.t<=now&&now-e.t<120000&&!sudah(e)){tandai(e);bunyi(e);break} }
+      /* IMSAK: takbir 10 menit sebelum Subuh. Tidak dimasukkan ke daftar() agar hitung mundur & "sholat berikutnya" tetap ke Subuh */
+      for(i=0;i<ev.length;i++){ if(ev[i].n!=='SUBUH')continue; var im={n:'IMSAK',t:ev[i].t-10*MS}; if(im.t<=now&&now-im.t<120000&&!sudah(im)){tandai(im);bunyi(im);break} }
       var A=alarm&&now-alarm.s<MW?alarm:null;   /* MASUK WAKTU tampil tepat 30 detik, terlepas dari lama suara */
       if(alarm&&!A){alarm=null;pgAt=now;balikQuote();cur=null;pc=-1}   /* lalu kembali ke awal siklus */
       var box=el('kled'); box.classList.toggle('al',!!A); if(A){if(vAktif)vsStop();box.classList.remove('xo','wm');wIdx=-1}
